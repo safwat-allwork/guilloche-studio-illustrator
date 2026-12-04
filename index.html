@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>FV Guilloche Studio</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: Tahoma, Arial, sans-serif; font-size: 11px; background: #262a30; color: #e6e9ee; overflow: hidden; min-width: 600px; min-height: 240px; }
+  header { position: absolute; top: 0; left: 0; right: 0; height: 24px; padding: 3px 10px; background: #1b1e23; border-bottom: 2px solid #2f6db3; white-space: nowrap; overflow: hidden; }
+  header h1 { display: inline; font-size: 13px; color: #8cc0f2; }
+  header small { margin-right: 10px; color: #8a93a0; font-size: 10px; }
+  canvas#preview { background: #fff; display: block; border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .zoombar { margin-top: 3px; color: #9aa3af; font-size: 11px; }
+  .zoombar input { width: 50%; vertical-align: middle; }
+  #status { padding: 3px 8px; color: #8cc0f2; font-size: 11px; min-height: 20px; }
+  #errbox { display: none; background: #7a1f1f; color: #ffd9d9; padding: 5px 8px; font-size: 11px; white-space: pre-wrap; direction: ltr; text-align: left; max-height: 90px; overflow: auto; }
+  #app { position: absolute; top: 24px; bottom: 0; left: 0; right: 0; }
+  #right { position: absolute; top: 0; bottom: 0; left: 0; right: 340px; min-width: 260px; background: #2f343b; padding: 6px 6px 40px 6px; overflow: auto; }
+  #left { position: absolute; top: 0; bottom: 0; right: 0; width: 340px; background: #262a30; border-left: 1px solid #14161a; }
+  #lscroll { position: absolute; top: 28px; bottom: 36px; left: 0; right: 0; overflow-y: auto; }
+  #lfoot { position: absolute; bottom: 0; left: 0; right: 0; height: 36px; background: #181a1e; border-top: 1px solid #3a414b; }
+  #msgs { position: absolute; bottom: 0; left: 0; right: 0; background: #1b1e23; }
+  .toptabs { position: absolute; top: 0; left: 0; right: 0; height: 28px; background: #1b1e23; }
+  .toptabs .tt { float: right; padding: 7px 14px; cursor: pointer; color: #9aa3af; font-weight: bold; border-bottom: 3px solid transparent; }
+  .toptabs .tt.on { color: #fff; border-bottom-color: #2f6db3; background: #262a30; }
+  .tabbar { overflow: hidden; background: #22262c; border-bottom: 1px solid #14161a; }
+  .tab { float: right; padding: 5px 11px; cursor: pointer; color: #9aa3af; border-bottom: 3px solid transparent; }
+  .tab.on { color: #fff; border-bottom-color: #e0a84f; background: #30353d; }
+  .pane { padding: 2px 4px; }
+  .sub { color: #e0a84f; font-weight: bold; margin: 5px 0 2px; border-bottom: 1px solid #3a414b; padding-bottom: 1px; }
+  #layerList { padding: 3px 4px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; background: #22262c; }
+  .chip { display: inline-block; margin: 1px; padding: 2px 8px; background: #3a414b; border-radius: 10px; cursor: pointer; color: #cfd6df; font-size: 11px; }
+  .chip.on { background: #2f6db3; color: #fff; }
+  .chip.hid { opacity: .5; }
+  .empty { padding: 20px; color: #8a93a0; text-align: center; }
+  .panelsec { border-bottom: 1px solid #14161a; }
+  .sechead { padding: 7px 12px; background: #30353d; cursor: pointer; font-weight: bold; color: #cfd6df; border-bottom: 1px solid #22262c; }
+  .sechead:hover { background: #38404a; }
+  .sechead .arrow { float: left; color: #7f8a98; }
+  .secbody { padding: 8px 10px; background: #2a2e35; }
+  .pagerow { margin-bottom: 6px; }
+  .pagerow label { color: #aab2bd; margin-left: 4px; }
+  .grid { margin: 0 -3px; }
+  .grid:after { content: ""; display: block; clear: both; }
+  .tile { float: right; width: 25%; padding: 3px; }
+  .tile .tin { background: #20242a; border: 1px solid #3b424c; border-radius: 5px; padding: 4px 2px 3px; text-align: center; cursor: pointer; height: 82px; }
+  .tile .tin:hover { border-color: #4f93dc; background: #262c34; }
+  .tile canvas { width: 54px; height: 54px; display: block; margin: 0 auto 2px; }
+  .tile span { display: block; font-size: 10px; color: #b7bfca; line-height: 1.15; overflow: hidden; height: 24px; }
+  .gtitle { color: #e0a84f; font-size: 11px; margin: 6px 0 3px; font-weight: bold; }
+  button { background: #2f6db3; color: #fff; border: 0; border-radius: 4px; padding: 5px 9px; font-family: inherit; font-size: 11px; cursor: pointer; }
+  button:hover { background: #3d7fc9; }
+  button.ghost { background: #48505b; }
+  button.ghost:hover { background: #59626f; }
+  button.mini { padding: 3px 8px; font-size: 11px; background: #48505b; margin-right: 3px; }
+  button.mini:hover { background: #59626f; }
+  button.danger { background: #98302f; }
+  button.danger:hover { background: #b23c3b; }
+  select, input[type=text] { background: #1c1f24; color: #eee; border: 1px solid #4a525d; border-radius: 3px; padding: 3px 5px; font-family: inherit; font-size: 12px; max-width: 150px; }
+  input[type=number] { background: #1c1f24; color: #eee; border: 1px solid #4a525d; border-radius: 3px; padding: 1px 4px; width: 70px; font-size: 11px; direction: ltr; text-align: left; }
+  input.num { background: #1c1f24; color: #eee; border: 1px solid #4a525d; border-radius: 3px; padding: 1px 4px; width: 70px; font-size: 11px; direction: ltr; text-align: left; font-family: Arial, sans-serif; }
+  input[type=color] { width: 42px; height: 24px; border: 1px solid #4a525d; background: none; padding: 0; }
+  #layers { padding: 8px; }
+  .card { background: #31363e; border: 1px solid #454c57; border-radius: 5px; margin-bottom: 8px; }
+  .card.hidden { opacity: .55; }
+  .chead { padding: 3px 6px; background: #3a414b; border-radius: 5px 5px 0 0; overflow: hidden; cursor: pointer; }
+  .ctitle { font-weight: bold; color: #a8d0f5; }
+  .cnum { display: inline-block; min-width: 18px; text-align: center; background: #2f6db3; color: #fff; border-radius: 9px; margin-left: 5px; font-size: 10px; padding: 1px 4px; }
+  .cbtns { float: left; }
+  .cbody { padding: 6px 8px 8px; }
+  .sect { color: #e0a84f; font-weight: bold; margin-top: 7px; padding: 4px 4px; border-top: 1px solid #4a525d; cursor: pointer; }
+  .sect .arrow { float: left; color: #7f8a98; }
+  .sectbody { padding: 2px 2px 4px; }
+  .frow { display: flex; justify-content: space-between; align-items: center; margin: 1px 0; }
+  .frow label { color: #cdd3db; flex: 1; padding-left: 6px; }
+  .wave { border: 1px solid #4a525d; border-radius: 3px; padding: 4px 6px; margin: 4px 0; background: #292d34; }
+  .wtitle { color: #86c086; font-weight: bold; display: block; margin-bottom: 2px; }
+  .cmyk { margin: 4px 0; }
+  .cmyk label { color: #ccc; margin: 0 3px; }
+  .cmyk input { width: 50px; }
+  #errbox { max-height: 90px; overflow: auto; display: none; background: #7a1f1f; color: #ffd9d9; padding: 8px 10px; font-size: 11px; white-space: pre-wrap; direction: ltr; text-align: left; }
+  #status { padding: 2px 8px; color: #8cc0f2; background: #1b1e23; font-size: 11px; min-height: 26px; }
+  table.caps { width: 100%; border-collapse: collapse; font-size: 11px; }
+  table.caps td, table.caps th { border: 1px solid #454c57; padding: 3px 5px; text-align: right; }
+  table.caps th { background: #3a414b; color: #e0a84f; }
+  table.caps td.ok { color: #7fd08a; text-align: center; width: 36px; }
+  footer { padding: 6px 12px; color: #6c7581; font-size: 10px; }
+  .actionbar { padding: 4px 6px; white-space: nowrap; }
+  .actionbar button { margin-left: 3px; }
+  .actionbar label { color: #b7bfca; margin-left: 8px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>FV Guilloche Studio</h1>
+    <small>جيلوشي للشهادات والكروت والأختام — guilloche for Illustrator</small>
+  </header>
+  <div id="app">
+    <div id="right">
+      <canvas id="preview"></canvas>
+      <div class="zoombar">تكبير المعاينة <input type="range" id="zoom" min="100" max="400" value="100"></div>
+      <div id="msgs"><div id="errbox"></div><div id="status"></div></div>
+    </div>
+    <div id="left">
+      <div class="toptabs"><div class="tt on" id="tt_layers" data-t="layers">الطبقة المحددة</div><div class="tt" id="tt_project" data-t="project">مشروع / إضافة</div></div>
+      <div id="lscroll">
+        <div id="tp_layers"><div id="layerList"></div><div id="layers"></div></div>
+        <div id="tp_project" style="display:none">
+  <div class="panelsec">
+    <div class="sechead" data-sec="page">الصفحة / Page <span class="arrow">▾</span></div>
+    <div class="secbody" id="sec_page">
+      <div class="pagerow"><label>العرض mm</label><span id="pageW"></span> <label>الارتفاع mm</label><span id="pageH"></span></div>
+      <div class="pagerow"><label><span id="newDocChk"></span> مستند جديد في Illustrator</label></div>
+    </div>
+  </div>
+
+  <div class="panelsec">
+    <div class="sechead" data-sec="presets">قوالب جاهزة / Presets <span class="arrow">▾</span></div>
+    <div class="secbody" id="sec_presets"><div class="grid" id="presetGrid"></div></div>
+  </div>
+
+  <div class="panelsec">
+    <div class="sechead" data-sec="image">الصورة / Image <span class="arrow">▾</span></div>
+    <div class="secbody" id="sec_image">
+      <div class="pagerow">لطبقات "صورة": اختار صورة (بورتريه واضح على خلفية فاتحة)</div>
+      <div class="pagerow"><input type="file" id="imgFile" accept="image/*"></div>
+      <div class="pagerow"><label><input type="checkbox" id="imgInvert"> عكس الإضاءة</label> <span id="imgThumb"></span></div>
+      <div class="pagerow" id="imgMsg" style="color:#e0a84f"></div>
+      <div class="pagerow"><button id="imgBtn">حوّل الصورة لجيلوشي (أضف طبقة بورتريه)</button></div>
+    </div>
+  </div>
+
+  <div class="panelsec">
+    <div class="sechead" data-sec="kinds">إضافة طبقة / Add layer <span class="arrow">▾</span></div>
+    <div class="secbody" id="sec_kinds"><div class="grid" id="kindGrid"></div></div>
+  </div>
+
+  <div class="panelsec">
+    <div class="sechead" data-sec="caps">جدول الإمكانيات / Capabilities <span class="arrow">▸</span></div>
+    <div class="secbody" id="sec_caps" style="display:none">
+      <table class="caps">
+        <tr><th>الفئة</th><th>الأنواع</th><th>تم</th></tr>
+        <tr><td>خلفيات</td><td>منسوجة، سبيرال، مروحة، سبيروجراف</td><td class="ok">✓</td></tr>
+        <tr><td>حدود وإطارات</td><td>شريط، إطار مموج، حلقة</td><td class="ok">✓</td></tr>
+        <tr><td>روزيت</td><td>توافقيات متعددة، روزيت بالصورة</td><td class="ok">✓</td></tr>
+        <tr><td>صورة ونص</td><td>بورتريه سطور، كلمة مباشرة، كلمة مشفرة</td><td class="ok">✓</td></tr>
+        <tr><td>تكرار</td><td>نسخ متداخلة، مرآة، شبكة nx×ny</td><td class="ok">✓</td></tr>
+        <tr><td>خط ولون</td><td>سماكة متغيرة، ظل، RGB/CMYK/Spot، تدرج، قوس قزح</td><td class="ok">✓</td></tr>
+        <tr><td>تصدير</td><td>SVG، رسم مباشر في Illustrator</td><td class="ok">✓</td></tr>
+      </table>
+    </div>
+  </div>
+
+        </div>
+      </div>
+      <div id="lfoot">
+        <div class="actionbar">
+          <button id="drawBtn">ارسم في Illustrator</button>
+          <button id="svgBtn" class="ghost">حفظ SVG</button>
+          <button id="pingBtn" class="ghost">فحص</button>
+          <button id="clearBtn" class="danger">مسح</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/CSInterface.js"></script>
+  <script src="js/guilloche.js"></script>
+  <script src="js/layers.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>
