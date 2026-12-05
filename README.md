@@ -60,4 +60,4 @@ install/            Windows installer
 
 ## Licence
 
-MIT for the project code. `js/CSInterface.js` belongs to Adobe and keeps its own terms. See `LICENSE`.
+MIT for the project code. See `LICENSE`. `js/CSInterface.js` is Adobe's CEP helper library and keeps Adobe's own terms.
